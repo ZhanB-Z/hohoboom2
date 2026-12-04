@@ -7,7 +7,7 @@
 ![Main menu](screenshots/menu.webp)
 
 A top-down New Year shooter: waves of monsters, power-ups and traps hidden in gifts,
-upgrades between waves, a boss every 5 waves, and four modes — 15, 20, 25 or 35 waves — ending with the Snow Queen.
+upgrades between waves, a boss every 5 waves, and four modes — 15, 20, 25 or 35 waves — ending with the Snow Queen, and a shared leaderboard.
 Nothing to install: the game runs in the browser from `index.html`; the code is in `js/`.
 
 The in-game text is in Russian for now; an English version is planned.
@@ -34,6 +34,8 @@ How the game is hosted: [docs/server.md](docs/server.md).
 - P — pause and volume
 - R — restart (press twice during a run)
 - M — mute
+- L — leaderboard
+- N — change your name (in the leaderboard)
 
 ## Version
-0.46.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+0.47.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.

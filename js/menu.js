@@ -55,9 +55,10 @@ function drawModeButtons() {
     ctx.restore();
   }
   ctx.globalAlpha = .6 + .4 * Math.sin(time * 4); ctx.font = `bold 20px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.textAlign = 'center';
-  ctx.fillText('Выбери режим: клик или 1–4  •  Enter — последний', W / 2, H / 2 + 352); ctx.globalAlpha = 1;
+  ctx.fillText('Выбери режим: клик или 1–4  •  Enter — последний  •  L — рекорды', W / 2, H / 2 + 352); ctx.globalAlpha = 1;
 }
 function pickMode(k) {
   mode = k; try { localStorage.setItem('hohoboom_mode', k); } catch (e) {}
-  loadBest(); startGame();
+  loadBest();
+  if (needName()) askName(startGame); else startGame();   // в первый раз — сначала имя для таблицы рекордов
 }

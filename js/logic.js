@@ -161,10 +161,10 @@ function gameOver() {
   burst(P.x, P.y, 90, ['#ff4d5a', '#fff', '#ffd23f', '#e63946'], 480, 1.2, 5, true, 160);
   addRing(P.x, P.y, 260, '#ff4d5a', .8);
   shake = 22; sfx.over();
-  saveBest();
+  endRun();   // рекорд в браузере и результат на сервер
 }
 function victory() {   // последняя волна режима пройдена
-  state = 'win'; overT = 0; saveBest(); saveWin();
+  state = 'win'; overT = 0; endRun(true); saveWin();
   callout('НОВЫЙ ГОД СПАСЁН!', '#ffd23f', 64); sfx.wave(); shake = 10;
 }
 function collect(type) {

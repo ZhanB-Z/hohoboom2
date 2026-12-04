@@ -3,6 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 Before 1.0 the version is 0.<build>.<patch>.
 
+## [0.47.0] — 2026-12-04
+### Added
+- Shared leaderboard: the best 20 players of each mode. Open it with L or the Records button in the menu.
+- After a run the game shows the player's place when the result is in the top 20.
+- The name for the leaderboard is asked once, in Latin letters; N in the leaderboard changes it.
+- Records server in `server/`: FastAPI and SQLite, plausibility checks, at most 10 results a minute from one address, a daily copy of the database.
+
+### Fixed
+- Test mode (`?debug`) no longer saves the record.
+- The record is saved when a run is restarted with R or the tab is closed; such runs also go to the leaderboard.
+
 ## [0.46.0] — 2026-12-04
 ### Added
 - The game runs on its own server with HTTPS: https://185-32-85-29.sslip.io. Setup steps are in docs/server.md.

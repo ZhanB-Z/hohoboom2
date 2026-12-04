@@ -766,7 +766,7 @@ function render() {
   drawPrints();
   drawStreaks();
   drawLights();
-  if (P && state !== 'menu') {
+  if (P && !worldHidden()) {
     drawCaramels();
     mines.forEach(drawMine);
     orbs.forEach(drawOrb); gifts.forEach(drawGift);
@@ -820,13 +820,14 @@ function render() {
       'После каждой волны выбираешь улучшение. Каждые 5 волн — босс, в конце — Снежная Королева.',
       'Q / колесо мыши / 1–4 — оружие  •  Tab — навыки  •  P — пауза  •  R — заново  •  M — звук'];
     lines.forEach((l, i) => ctx.fillText(l, W / 2, H / 2 + 5 + i * 30));
-    if (loadDone()) drawModeButtons();
+    if (loadDone()) { drawModeButtons(); drawRecordsButton(); }
     else { ctx.font = `bold 28px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText(`Загрузка… ${ALL_IMGS.filter(im => im.complete).length} / ${ALL_IMGS.length}`, W / 2, H / 2 + 150); }
     ctx.font = `13px ${FONT}`; ctx.fillStyle = '#6f86b3'; ctx.textAlign = 'right'; ctx.fillText(`v${VERSION}${CLASSIC ? ' · классика' : ''}`, W - 24, H - 20); ctx.textAlign = 'center';
     if (muted) { ctx.textAlign = 'left'; ctx.font = `16px ${FONT}`; ctx.fillStyle = '#ff9a9a'; ctx.fillText('🔇 звук выключен, M — включить', 24, H - 20); ctx.textAlign = 'center'; }
   }
   if (state === 'upgrade') drawUpgrade();
   if (state === 'skills') drawSkills();
+  if (state === 'records') drawRecords();
   if (state === 'pause') { overlay(.5); bigText('ПАУЗА', H / 2, 80, '#fff'); ctx.font = `20px ${FONT}`; ctx.fillStyle = '#cfe3ff'; ctx.textAlign = 'center'; ctx.fillText('P — продолжить   •   R — начать заново   •   Tab — навыки', W / 2, H / 2 + 50);
     const pct = v => Math.round(v * 100) + '%';
     ctx.fillText(`1 — музыка ${pct(VOL.music)}   •   2 — эффекты ${pct(VOL.sfx)}   •   3 — голос ${pct(VOL.voice)}`, W / 2, H / 2 + 86);
@@ -839,9 +840,10 @@ function render() {
     ctx.font = `22px ${FONT}`; ctx.fillStyle = '#cfe3ff'; ctx.textAlign = 'center';
     ctx.fillText(`Волна ${wave}  •  Убито: ${kills}  •  Рекорд: ${best.toLocaleString('ru-RU')}${score >= best && score > 0 ? '  🏆 новый!' : ''}`, W / 2, H / 2 + 28);
     ctx.fillText(`Время: ${runTime()}  •  Лучшее комбо: ${maxCombo}`, W / 2, H / 2 + 60);
+    const rl = resultLine(); if (rl) { ctx.font = `bold 20px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText(rl, W / 2, H / 2 + 88); }   // место в общей таблице
     ctx.globalAlpha = a * (.6 + .4 * Math.sin(time * 4)); ctx.font = `bold 26px ${FONT}`; ctx.fillStyle = '#ffd23f';
-    ctx.fillText('Клик или Enter — ещё раз', W / 2, H / 2 + 112);
-    ctx.globalAlpha = a; ctx.font = `17px ${FONT}`; ctx.fillStyle = '#8fa8d6'; ctx.fillText('Esc — выбрать режим', W / 2, H / 2 + 146); ctx.globalAlpha = 1;
+    ctx.fillText('Клик или Enter — ещё раз', W / 2, H / 2 + 124);
+    ctx.globalAlpha = a; ctx.font = `17px ${FONT}`; ctx.fillStyle = '#8fa8d6'; ctx.fillText('Esc — выбрать режим  •  L — таблица рекордов', W / 2, H / 2 + 158); ctx.globalAlpha = 1;
   }
   if (state === 'win') {
     const a = Math.min(1, Math.max(0, (overT - .8) * 1.5));
@@ -852,9 +854,10 @@ function render() {
     ctx.font = `22px ${FONT}`; ctx.fillStyle = '#cfe3ff'; ctx.textAlign = 'center';
     ctx.fillText(`Убито: ${kills}  •  Рекорд: ${best.toLocaleString('ru-RU')}${score >= best && score > 0 ? '  🏆 новый!' : ''}`, W / 2, H / 2 + 64);
     ctx.fillText(`Время: ${runTime()}  •  Лучшее комбо: ${maxCombo}`, W / 2, H / 2 + 96);
+    const rl = resultLine(); if (rl) { ctx.font = `bold 20px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText(rl, W / 2, H / 2 + 126); }   // место в общей таблице
     ctx.globalAlpha = a * (.6 + .4 * Math.sin(time * 4)); ctx.font = `bold 26px ${FONT}`; ctx.fillStyle = '#ffd23f';
-    ctx.fillText('Enter или R — ещё раз', W / 2, H / 2 + 148);
-    ctx.globalAlpha = a; ctx.font = `17px ${FONT}`; ctx.fillStyle = '#8fa8d6'; ctx.fillText('Клик или Esc — выбрать режим', W / 2, H / 2 + 182); ctx.globalAlpha = 1;
+    ctx.fillText('Enter или R — ещё раз', W / 2, H / 2 + 162);
+    ctx.globalAlpha = a; ctx.font = `17px ${FONT}`; ctx.fillStyle = '#8fa8d6'; ctx.fillText('Клик или Esc — выбрать режим  •  L — таблица рекордов', W / 2, H / 2 + 196); ctx.globalAlpha = 1;
   }
   if (restartT > 0 && (state === 'play' || state === 'pause')) screenSpace(() => bigText('Ещё раз R — начать заново', H * .8, Math.min(30, W / 28), '#ffd23f'));
   drawCrosshair();
@@ -894,7 +897,7 @@ function drawLighting() {
   const st = 76;
   for (let x = 12; x <= W - 12; x += st) { L(x, 12, 55, .55); L(x, H - 12, 55, .55); }
   for (let y = 12 + st; y < H - 12; y += st) { L(12, y, 55, .55); L(W - 12, y, 55, .55); }
-  if (P && state !== 'menu') {
+  if (P && !worldHidden()) {
     if (!(state === 'over' && overT > .05)) {
       L(P.x, P.y, 300, .95, '#ffb866', .09);
       L(P.x + Math.cos(P.a) * 150, P.y + Math.sin(P.a) * 150, 210, .75, '#ffcf8a', .05);   // конус фонаря вперёд

@@ -1,0 +1,19 @@
+# Настройки Caddy: sudo cp /var/www/hohoboom/server/deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# При смене сервера поменять имя в первой строке.
+185-32-85-29.sslip.io {
+	encode zstd gzip
+
+	# запросы к API рекордов — в FastAPI
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	# всё остальное — файлы игры
+	handle {
+		root * /var/www/hohoboom
+		# история репозитория, скрипты и код сервера наружу не отдаём
+		@hidden path /.git /.git/* /tools/* /server/* /.gitignore
+		respond @hidden 404
+		file_server
+	}
+}

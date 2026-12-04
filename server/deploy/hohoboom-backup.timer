@@ -1,0 +1,11 @@
+# Копия базы рекордов раз в сутки; копии хранятся 14 дней в /var/backups/hohoboom
+[Unit]
+Description=Daily Ho-Ho-Boom! records backup
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+# сервер был выключен в 04:00 — копия сделается сразу после включения
+Persistent=true
+
+[Install]
+WantedBy=timers.target

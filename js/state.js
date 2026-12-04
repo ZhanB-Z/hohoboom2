@@ -24,7 +24,7 @@ const enemyTimeMul = () => Math.min(slowRamp(buffs.slowmo || 0, 1), slowRamp(aut
 let healDrops = 0, vampHeals = 0;   // сколько сердец уже дали убийства в этой волне (лимит, иначе на поздних волнах лечение бесконечное)
 let best = 0;   // рекорд текущего режима; у каждого режима свой
 function loadBest() { best = 0; try { best = +localStorage.getItem('hohoboom_best_' + mode) || 0; } catch (e) {} }
-function saveBest() { if (score > best) { best = score; try { localStorage.setItem('hohoboom_best_' + mode, best); } catch (e) {} } }
+function saveBest() { if (score > best) { best = score; if (!DEBUG) try { localStorage.setItem('hohoboom_best_' + mode, best); } catch (e) {} } }   // в тестовом режиме рекорд только до перезагрузки
 loadBest();
 let mx = 400, my = 300, mouseDown = false;
 const keys = {};

@@ -1,0 +1,22 @@
+# API рекордов. Копировать в /etc/systemd/system/, затем: sudo systemctl daemon-reload && sudo systemctl enable --now hohoboom-api
+[Unit]
+Description=Ho-Ho-Boom! records API
+After=network.target
+
+[Service]
+# отдельный временный пользователь без прав: даже при взломе API он не тронет остальную систему
+DynamicUser=yes
+# /var/lib/hohoboom — папка базы, systemd создаёт её сам и даёт право записи только сюда
+StateDirectory=hohoboom
+Environment=HOHOBOOM_DB=/var/lib/hohoboom/scores.db
+WorkingDirectory=/var/www/hohoboom/server
+# только на 127.0.0.1: снаружи API доступно лишь через Caddy; адрес игрока берётся из заголовка, который ставит Caddy
+ExecStart=/opt/hohoboom/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

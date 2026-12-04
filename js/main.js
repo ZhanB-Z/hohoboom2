@@ -14,7 +14,7 @@ function frame(ts) {
   } else if (slowT > 0) { slowT -= raw; dt *= .3; }
   if (state === 'play') update(dt);
   else if (state === 'over' || state === 'win') { overT += raw; updateFx(dt); for (const e of enemies) e.fl -= dt; if (state === 'win') winFx(raw); }
-  else if (state === 'menu') updateFx(dt);
+  else if (state === 'menu' || state === 'records') updateFx(dt);
   else if (state === 'upgrade') { upT += raw; updateFx(raw); upgradeTick(raw); }
   if (state !== 'play') beamSound(false);
   windSound(state === 'play' ? blizK : 0);   // вой бурана; на паузе и вне игры тихо   // пауза, выбор улучшения, конец игры: гул лазера выключить
@@ -35,14 +35,17 @@ function startGame() {
   audioInit();
   if (!musicOn && AC) { musicOn = true; music(); }
   reset(); state = 'play';
+  runSent = false; pendingRun = null; lastResult = null;   // новый забег: прошлый результат уже ушёл или потерян
 }
 addEventListener('resize', resize);
 addEventListener('mousemove', e => { mx = e.clientX / ZOOM_OUT; my = e.clientY / ZOOM_OUT; });
 addEventListener('mousedown', e => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || nameOpen()) return;   // открыто окно имени: клики — ему, не игре
   mx = e.clientX / ZOOM_OUT; my = e.clientY / ZOOM_OUT;
   audioInit();
   if (state === 'menu' && !loadDone()) return;
+  if (state === 'records') { recClick(); return; }
+  if (state === 'menu' && recBtnHover()) { openRecords(); return; }
   if (state === 'skills') { if (skillSel) skillSel = null; else { const r = rowAt(); if (r) skillSel = r.k; } return; }
   if (state === 'menu') { const r = modeRects().find(r => mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h); if (r) pickMode(r.k); return; }
   if (state === 'over' && overT > .8) { startGame(); return; }
@@ -62,20 +65,31 @@ addEventListener('wheel', e => {
 }, { passive: true });
 addEventListener('blur', () => { mouseDown = false; for (const k in keys) keys[k] = false; if (state === 'play') state = 'pause'; });
 addEventListener('keydown', e => {
+  if (nameOpen()) return;   // печатают имя: клавиши не управляют игрой
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
   keys[e.code] = true;
   audioInit();
   if (e.code === 'KeyM' && !e.repeat) toggleMute();
+  if (state === 'records') {   // таблица рекордов: 1–4 — режим, N — имя, Esc или L — назад
+    const k = { Digit1: 'easy', Digit2: 'standard', Digit3: 'hardcore', Digit4: 'ultra' }[e.code]; if (k) pickRecMode(k);
+    if (e.code === 'KeyN' && !e.repeat && ONLINE) { e.preventDefault(); askName(); }
+    if ((e.code === 'Escape' || e.code === 'KeyL') && !e.repeat) closeRecords();
+    return;
+  }
+  const ended = (state === 'over' && overT > .8) || (state === 'win' && overT > 1.5);
+  if (e.code === 'KeyL' && !e.repeat && (state === 'menu' && loadDone() || ended)) { openRecords(); return; }
+  if (e.code === 'KeyN' && !e.repeat && ended && pendingRun) { e.preventDefault(); askName(); return; }   // имя после забега: результат отправится сразу
   if (e.code === 'Tab' && !e.repeat) { toggleSkills(); return; }
   if (e.code === 'Escape' && state === 'skills') { if (skillSel) skillSel = null; else toggleSkills(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') state = 'pause'; else if (state === 'pause') state = 'play'; }
   if (e.code === 'Escape' && ((state === 'over' && overT > .8) || (state === 'win' && overT > 1.5))) { state = 'menu'; return; }
-  if (state === 'menu' && loadDone()) { const k = { Digit1: 'easy', Digit2: 'standard', Digit3: 'hardcore', Digit4: 'ultra' }[e.code]; if (k) pickMode(k); }
+  if (state === 'menu' && loadDone()) { const k = { Digit1: 'easy', Digit2: 'standard', Digit3: 'hardcore', Digit4: 'ultra' }[e.code]; if (k || e.code === 'Enter') e.preventDefault(); if (k) pickMode(k); }   // preventDefault: цифра не попадёт в окно имени
   if ((e.code === 'Enter' || e.code === 'KeyR') && !e.repeat && state === 'win' && overT > 1.5) { startGame(); return; }   // тот же режим ещё раз
-  if (e.code === 'Enter' && ((state === 'menu' && loadDone()) || (state === 'over' && overT > .8))) startGame();
+  if (e.code === 'Enter' && state === 'menu' && loadDone()) pickMode(mode);
+  else if (e.code === 'Enter' && state === 'over' && overT > .8) startGame();
   if (e.code === 'KeyR' && !e.repeat) {   // быстрый рестарт; в бою и на паузе — двойным нажатием, чтобы не потерять забег случайно
     if (state === 'over' && overT > .8) startGame();
-    else if (state === 'play' || state === 'pause') { if (restartT > 0) startGame(); else restartT = RESTART_WAIT; }
+    else if (state === 'play' || state === 'pause') { if (restartT > 0) { endRun(); startGame(); } else restartT = RESTART_WAIT; }   // брошенный забег тоже считается
   }
   if (state === 'pause') { if (e.code === 'Digit1') cycleVol('music'); if (e.code === 'Digit2') cycleVol('sfx'); if (e.code === 'Digit3') cycleVol('voice'); }
   if (state === 'play') {

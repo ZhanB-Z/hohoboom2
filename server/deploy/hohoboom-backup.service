@@ -1,0 +1,7 @@
+# Копия базы рекордов; запускается таймером hohoboom-backup.timer
+[Unit]
+Description=Ho-Ho-Boom! records backup
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hohoboom/venv/bin/python /var/www/hohoboom/server/backup.py /var/lib/hohoboom/scores.db /var/backups/hohoboom 14

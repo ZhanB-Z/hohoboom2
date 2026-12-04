@@ -17,10 +17,30 @@
 <style>
   html,body{margin:0;height:100%;background:#0a1228;overflow:hidden}
   canvas{display:block;cursor:none;touch-action:none}
+  /* окно ввода имени для таблицы рекордов */
+  #namebox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,30,.6);cursor:auto;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+  #namebox[hidden]{display:none}
+  #namebox form{background:#0f1d42;border:2px solid #ffd23f;border-radius:14px;padding:24px 28px;width:min(380px,calc(100vw - 32px));box-sizing:border-box;color:#e8f0ff;text-align:center;box-shadow:0 0 30px rgba(255,210,63,.35)}
+  #namebox .t{font-size:22px;font-weight:bold;color:#ffd23f;margin-bottom:14px}
+  #namebox input{width:100%;box-sizing:border-box;font:inherit;font-size:22px;padding:8px 12px;border-radius:8px;border:1px solid #6f86b3;background:#0a1228;color:#fff;text-align:center;outline:none}
+  #namebox input:focus{border-color:#ffd23f}
+  #namebox .h{font-size:13px;color:#8fa8d6;margin:8px 0 16px}
+  #namebox .h.bad{color:#ff7b7b}
+  #namebox button{font:inherit;font-size:17px;padding:8px 16px;border-radius:8px;border:0;cursor:pointer;margin:0 4px}
+  #namebox button[type=submit]{background:#ffd23f;color:#1a1a1a;font-weight:bold}
+  #namebox button[type=button]{background:transparent;color:#8fa8d6;border:1px solid #6f86b3}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="namebox" hidden>
+  <form>
+    <div class="t">Имя для таблицы рекордов</div>
+    <input id="nameinp" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Santa_007">
+    <div class="h" id="namehint">Только латиница, цифры, пробел и _ . -, от 2 до 16 символов</div>
+    <button type="submit">Сохранить</button><button type="button" id="nameskip">Без таблицы</button>
+  </form>
+</div>
 <!-- Код игры по разделам; порядок важен: файлы видят переменные и функции друг друга, каждый следующий опирается на предыдущие. -->
 <script src="js/setup.js"></script>
 <script src="js/data.js"></script>
@@ -37,6 +57,7 @@
 <script src="js/draw.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/skills.js"></script>
+<script src="js/records.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

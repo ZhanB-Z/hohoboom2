@@ -7,13 +7,17 @@ How the game is hosted, and how to set up the same server from scratch.
 - A virtual machine in Yandex Cloud, Kazakhstan region (Karaganda): Ubuntu 26.04, 2 vCPU at 20%, 2 GB RAM, 15 GB SSD, static public IP 185.32.85.29.
 - sslip.io is a free service: a name like `185-32-85-29.sslip.io` points to the IP written in it. This gives the server a name, so it can get an HTTPS certificate without buying a domain.
 - Caddy serves the files and gets the certificate from Let's Encrypt; it renews it by itself.
+- The records API (FastAPI) runs on the same server as a systemd service; Caddy sends /api/ requests to it. The database is one SQLite file, /var/lib/hohoboom/scores.db, copied every night to /var/backups/hohoboom (kept 14 days).
 
 ## Update the game
 After pushing to GitHub:
 ```
 ssh hohoboom "sudo git -C /var/www/hohoboom pull"
 ```
-No restart is needed.
+If `server/` changed, also:
+```
+ssh hohoboom "sudo /opt/hohoboom/venv/bin/pip install -r /var/www/hohoboom/server/requirements.txt && sudo systemctl restart hohoboom-api"
+```
 
 ## Set up a new server
 In the commands below, replace `IP` with the server's address, `NAME` with its name (for example `1-2-3-4.sslip.io` or your own domain), and `USER` with the login.
@@ -71,31 +75,51 @@ sudo apt install -y caddy
 sudo git clone https://github.com/ZhanB-Z/hohoboom2.git /var/www/hohoboom
 ```
 
-### 6. Caddy settings
+### 6. Records API
 ```
-sudo tee /etc/caddy/Caddyfile > /dev/null <<'EOF'
-NAME {
-	root * /var/www/hohoboom
-	@hidden path /.git /.git/* /tools/* /.gitignore
-	respond @hidden 404
-	encode zstd gzip
-	file_server
-}
-EOF
+sudo apt install -y python3-venv
+sudo python3 -m venv /opt/hohoboom/venv
+sudo /opt/hohoboom/venv/bin/pip install -r /var/www/hohoboom/server/requirements.txt
+sudo cp /var/www/hohoboom/server/deploy/hohoboom-api.service /var/www/hohoboom/server/deploy/hohoboom-backup.service /var/www/hohoboom/server/deploy/hohoboom-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now hohoboom-api hohoboom-backup.timer
+curl -s http://127.0.0.1:8000/api/health
+```
+Expected: `{"ok":true}`. If not: `sudo journalctl -u hohoboom-api --no-pager -n 30`.
+
+The service runs as a temporary user with no rights except writing to /var/lib/hohoboom, and listens only on 127.0.0.1: from outside it is reached only through Caddy.
+
+### 7. Caddy settings
+The settings are in `server/deploy/Caddyfile`; with a new name, change its first line.
+```
+sudo cp /var/www/hohoboom/server/deploy/Caddyfile /etc/caddy/Caddyfile
 sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
-- `@hidden` … `404` keeps `.git` (the whole repository history) and the `tools` scripts closed.
+- `/api/*` goes to the records API, everything else is the game's files.
+- `@hidden` … `404` keeps `.git` (the whole repository history), the `tools` scripts and the server code closed.
 - `encode` compresses files, so the game loads faster.
 - With a name instead of `:80`, Caddy gets the certificate, turns on HTTPS and redirects http to https.
 
 If the site does not open: `sudo journalctl -u caddy --no-pager -n 30`.
 
+### 8. Backups
+The timer copies the database every night at 04:00 (server time) to /var/backups/hohoboom and keeps 14 days of copies. Make a copy now and check:
+```
+sudo systemctl start hohoboom-backup
+ls -l /var/backups/hohoboom
+```
+A copy on the same disk does not help if the whole server is lost, so now and then download one to your computer:
+```
+ssh hohoboom "sudo cat /var/backups/hohoboom/\$(sudo ls /var/backups/hohoboom | tail -1)" > scores-backup.db
+```
+
 ## Moving to another server
 1. Set up the new server with the steps above.
-2. Use the new IP in `NAME` (or point your domain to it).
-3. Change the `og:image` address in `index.html`: link previews need the full address.
-4. In the old cloud, delete the VM, its disk, snapshots and the static IP. A static IP is billed even without a VM.
+2. Copy the database: stop the API on the old server (`sudo systemctl stop hohoboom-api`), download the latest copy (step 8), upload it to the new server as /var/lib/hohoboom/scores.db, then restart the API there.
+3. Use the new IP in the Caddyfile name (or point your domain to it).
+4. Change the `og:image` address in `index.html`: link previews need the full address.
+5. In the old cloud, delete the VM, its disk, snapshots and the static IP. A static IP is billed even without a VM.
 
 ## Own domain
 Not bought yet. A `.kz` domain requires the site to be hosted in Kazakhstan and to have an HTTPS certificate (KazNIC rules, item 16).
