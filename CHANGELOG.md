@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 Before 1.0 the version is 0.<build>.<patch>.
 
+## [0.46.0] — 2026-12-04
+### Added
+- The game runs on its own server with HTTPS: https://185-32-85-29.sslip.io. Setup steps are in docs/server.md.
+
+### Changed
+- Link previews take the picture from the new address.
+- Development continues in the hohoboom2 repository; the original hohoboom repository holds the contest version.
+
 ## [0.45.0] — 2026-12-02
 ### Changed
 - Modes differ from the first wave: number of monsters, their speed and how often they appear.

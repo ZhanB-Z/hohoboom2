@@ -2,6 +2,8 @@
 
 **Save Christmas from the Snow Queen's army!**
 
+**Play online: https://185-32-85-29.sslip.io**
+
 ![Main menu](screenshots/menu.webp)
 
 A top-down New Year shooter: waves of monsters, power-ups and traps hidden in gifts,
@@ -19,7 +21,8 @@ The in-game text is in Russian for now; an English version is planned.
 | ![The Nutcracker and a crowd](screenshots/battle_nutcracker.webp) | ![The Snow Queen's rage](screenshots/battle_queen.webp) |
 
 ## How to play
-Download the repository and open `index.html` in a browser.
+Open https://185-32-85-29.sslip.io in a browser, or download the repository and open `index.html`.
+How the game is hosted: [docs/server.md](docs/server.md).
 
 ## Controls
 - WASD / arrow keys — move
@@ -33,4 +36,4 @@ Download the repository and open `index.html` in a browser.
 - M — mute
 
 ## Version
-0.45.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+0.46.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.
