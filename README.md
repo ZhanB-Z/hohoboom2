@@ -41,4 +41,4 @@ The online version records anonymous game events: which upgrades were offered an
 - N — change your name (in the leaderboard)
 
 ## Version
-0.48.1. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+0.49.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.

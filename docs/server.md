@@ -34,6 +34,14 @@ python3 server/report.py scores-backup.db
 ```
 `--version 0.48.0` at the end shows one version of the game only: use it to compare before and after a balance change.
 
+## Start a new leaderboard season
+The leaderboard can show only the runs from a given moment, for example from the start of a contest. Older runs stay in the database and come back if the setting is returned to `None`.
+1. In `server/app.py`, set `SEASON_START`. The time is UTC: `'2026-12-15'` starts at 05:00 in Kazakhstan, `'2026-12-14T19:00:00Z'` at midnight.
+2. Push, then on the server:
+```
+ssh hohoboom "sudo git -C /var/www/hohoboom pull && sudo systemctl restart hohoboom-api"
+```
+
 ## Set up a new server
 In the commands below, replace `IP` with the server's address, `NAME` with its name (for example `1-2-3-4.sslip.io` or your own domain), and `USER` with the login.
 

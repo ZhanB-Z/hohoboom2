@@ -95,7 +95,18 @@ const needName = () => ONLINE && !DEBUG && !playerName && !lsGet('hohoboom_name_
 let recFrom = 'menu', recMode = 'ultra';
 const recData = {};   // режим → строки таблицы | 'loading' | 'error'
 const worldHidden = () => state === 'menu' || (state === 'records' && recFrom === 'menu');   // за меню (и за таблицей, открытой из меню) нет остатков прошлого боя
-function openRecords() { recFrom = state; recMode = mode; state = 'records'; loadRecords(recMode, true); }
+let recAuto = false;   // таблицу открыли из меню и режим ещё не выбирали: если в текущем пусто, показать режим, где есть записи
+function openRecords() {
+  recFrom = state; recMode = mode; recAuto = recFrom === 'menu'; state = 'records';
+  for (const k of MODE_KEYS) loadRecords(k, true);   // все режимы сразу: если в текущем пусто, сразу видно, где есть записи
+}
+function recAutoPick() {   // все режимы загрузились, а в текущем пусто: переключиться на режим, где больше всего игроков
+  if (!recAuto || MODE_KEYS.some(k => !Array.isArray(recData[k]))) return;
+  recAuto = false;
+  if (recData[recMode].length) return;
+  const k = MODE_KEYS.reduce((a, b) => recData[b].length > recData[a].length ? b : a);
+  if (recData[k].length) recMode = k;
+}
 function closeRecords() { state = recFrom; }
 function loadRecords(m, force = false) {
   if (!ONLINE || (!force && recData[m] && recData[m] !== 'error')) return;
@@ -103,7 +114,7 @@ function loadRecords(m, force = false) {
   fetch(`${API}?mode=${m}`).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(d => { recData[m] = d.rows; }).catch(() => { recData[m] = 'error'; });
 }
-function pickRecMode(k) { recMode = k; loadRecords(k); }
+function pickRecMode(k) { recMode = k; recAuto = false; loadRecords(k); }
 function recPanel() { const w = Math.min(760, W - 40); return { x: W / 2 - w / 2, y: Math.max(20, H / 2 - 390), w }; }
 function recTabs() {
   const p = recPanel(), n = MODE_KEYS.length, gap = 10, w = (p.w - gap * (n - 1)) / n;
@@ -114,6 +125,7 @@ function recClick() {
   if (t) pickRecMode(t.k);
 }
 function drawRecords() {
+  recAutoPick();
   overlay(.82);
   const p = recPanel(), cx = W / 2;
   bigText('ТАБЛИЦА РЕКОРДОВ', p.y + 34, Math.min(44, W / 18), '#ffd23f', '#ffd23f');
@@ -121,20 +133,28 @@ function drawRecords() {
     const on = r.k === recMode;
     ctx.fillStyle = on ? 'rgba(255,210,63,.2)' : 'rgba(10,20,50,.6)'; ctx.strokeStyle = on ? '#ffd23f' : 'rgba(150,180,230,.5)'; ctx.lineWidth = on ? 2.5 : 1;
     ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8); ctx.fill(); ctx.stroke();
-    ctx.font = `bold ${Math.min(16, r.w / 11)}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd23f' : MODES[r.k].col;
-    ctx.fillText(`${i + 1}  ${MODES[r.k].n}`, r.x + r.w / 2, r.y + 26);
+    const label = `${i + 1}  ${MODES[r.k].n}`;
+    let fs = 16; ctx.font = `bold ${fs}px ${FONT}`;
+    while (fs > 9 && ctx.measureText(label).width > r.w - 12) ctx.font = `bold ${--fs}px ${FONT}`;   // длинное название — шрифт мельче, чтобы влезло во вкладку
+    ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd23f' : MODES[r.k].col;
+    ctx.fillText(label, r.x + r.w / 2, r.y + 26);
   }
-  const top = p.y + 140, rowH = 26, col = [p.x + 16, p.x + 70, p.x + p.w * .62, p.x + p.w * .8, p.x + p.w - 16];   // место, имя, очки, волна, дата
+  const top = p.y + 140, rowH = 26, col = [p.x + 16, p.x + 70, p.x + p.w * .72, p.x + p.w - 16];   // место, имя, очки, волна
   const d = recData[recMode];
   ctx.font = `20px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#cfe3ff';
   if (!ONLINE) ctx.fillText('Таблица рекордов работает только на сайте игры', cx, top + 60);
   else if (d === 'loading' || d === undefined) ctx.fillText('Загрузка…', cx, top + 60);
   else if (d === 'error') ctx.fillText('Сервер рекордов недоступен. Попробуй позже', cx, top + 60);
-  else if (!d.length) ctx.fillText('Пока пусто. Будь первым!', cx, top + 60);
+  else if (!d.length) {   // пустой режим — приглашение, а не «ничего нет»
+    ctx.font = `bold ${Math.min(34, W / 24)}px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText('🥇 Первое место свободно!', cx, top + 80);
+    ctx.font = `20px ${FONT}`; ctx.fillStyle = '#cfe3ff'; ctx.fillText(`Сыграй в режиме «${MODES[recMode].n}» — и займи место на вершине таблицы`, cx, top + 124);
+    ctx.globalAlpha = .6 + .4 * Math.sin(time * 4); ctx.font = `bold 20px ${FONT}`; ctx.fillStyle = '#ffd23f';
+    ctx.fillText('Enter — играть', cx, top + 170); ctx.globalAlpha = 1;
+  }
   else {
     ctx.font = `14px ${FONT}`; ctx.fillStyle = '#8fa8d6';
     ctx.textAlign = 'left'; ctx.fillText('#', col[0], top); ctx.fillText('Игрок', col[1], top);
-    ctx.textAlign = 'right'; ctx.fillText('Очки', col[2], top); ctx.fillText('Волна', col[3], top); ctx.fillText('Дата', col[4], top);
+    ctx.textAlign = 'right'; ctx.fillText('Очки', col[2], top); ctx.fillText('Волна', col[3], top);
     d.slice(0, REC_TOP).forEach((r, i) => {
       const y = top + 28 + i * rowH, me = playerName && r.name === playerName;
       if (me) { ctx.fillStyle = 'rgba(255,210,63,.14)'; ctx.fillRect(p.x, y - 18, p.w, rowH - 2); }
@@ -142,12 +162,11 @@ function drawRecords() {
       ctx.textAlign = 'left'; ctx.fillText(String(i + 1), col[0], y); ctx.fillText(r.name, col[1], y);
       ctx.textAlign = 'right'; ctx.fillText(r.score.toLocaleString('ru-RU'), col[2], y);
       ctx.fillText(r.win ? `${r.wave} ✓` : String(r.wave), col[3], y);
-      ctx.fillStyle = '#8fa8d6'; ctx.fillText(r.date.split('-').reverse().join('.'), col[4], y);
     });
   }
   ctx.font = `16px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa8d6';
   const who = playerName ? `Ты: ${playerName}  •  N — сменить имя` : 'N — ввести имя';
-  ctx.fillText(`1–4 или клик — режим  •  ${who}  •  Esc — назад`, cx, Math.min(H - 20, top + 28 + REC_TOP * rowH + 14));
+  ctx.fillText(`1–4 или клик — режим  •  Enter — играть  •  ${who}  •  Esc — назад`, cx, Math.min(H - 20, top + 28 + REC_TOP * rowH + 14));
 }
 // кнопка в меню
 function recBtnRect() { return { x: W - 210, y: 20, w: 190, h: 40 }; }

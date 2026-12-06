@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 Before 1.0 the version is 0.<build>.<patch>.
 
+## [0.49.0] — 2026-12-06
+### Added
+- An empty leaderboard mode invites the player: "First place is free!" and Enter to play that mode.
+- Opened from the menu, the leaderboard switches to a mode that has players if the current one is empty.
+- Enter in the leaderboard starts the mode that is open.
+- Leaderboard seasons: `SEASON_START` in `server/app.py` hides runs before a given day; they stay in the database.
+
+### Changed
+- The leaderboard no longer shows the date of the run.
+
 ## [0.48.1] — 2026-12-06
 ### Fixed
 - After an update the browser could keep running the old version from its cache: the server now asks the browser to check the page, scripts and styles for changes before using them.

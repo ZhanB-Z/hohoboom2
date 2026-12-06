@@ -70,10 +70,11 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   audioInit();
   if (e.code === 'KeyM' && !e.repeat) toggleMute();
-  if (state === 'records') {   // таблица рекордов: 1–4 — режим, N — имя, Esc или L — назад
+  if (state === 'records') {   // таблица рекордов: 1–4 — режим, Enter — играть, N — имя, Esc или L — назад
     const k = { Digit1: 'easy', Digit2: 'standard', Digit3: 'hardcore', Digit4: 'ultra' }[e.code]; if (k) pickRecMode(k);
     if (e.code === 'KeyN' && !e.repeat && ONLINE) { e.preventDefault(); askName(); }
     if ((e.code === 'Escape' || e.code === 'KeyL') && !e.repeat) closeRecords();
+    if (e.code === 'Enter' && !e.repeat) { e.preventDefault(); pickMode(recMode); }   // сыграть в режиме, который открыт в таблице
     return;
   }
   const ended = (state === 'over' && overT > .8) || (state === 'win' && overT > 1.5);

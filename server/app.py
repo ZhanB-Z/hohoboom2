@@ -25,6 +25,9 @@ STATIC = os.environ.get('HOHOBOOM_STATIC')   # папка с index.html: тол�
 
 MODES = {'easy': 15, 'standard': 20, 'hardcore': 25, 'ultra': 35}   # режим → число волн, как в js/data.js
 TOP = 20                       # сколько мест показывает таблица
+# Начало сезона: таблица показывает только забеги с этого дня (UTC), например '2026-12-15'. None — все забеги.
+# Старые забеги из базы не удаляются: если вернуть None, они снова в таблице.
+SEASON_START = None
 NAME_RE = re.compile(r'^[A-Za-z0-9 _.-]{2,16}$')   # латиница, цифры, пробел и _ . -
 PLAYER_RE = re.compile(r'^[0-9a-f-]{36}$')         # случайный номер, который браузер создаёт один раз (crypto.randomUUID)
 VERSION_RE = re.compile(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$')
@@ -92,6 +95,11 @@ def db():
         con.close()
 
 
+def season() -> str:
+    """Нижняя граница даты забега для таблицы: даты в базе вида 2026-12-15T10:00:00Z, '' меньше любой из них."""
+    return SEASON_START or ''
+
+
 def init_db() -> None:
     with db() as con:
         con.execute('PRAGMA journal_mode = WAL')   # чтение не ждёт записи; настройка сохраняется в самом файле базы
@@ -103,7 +111,7 @@ BEST_SQL = """
 WITH best AS (
     SELECT player, score, wave, win, created, id,
            ROW_NUMBER() OVER (PARTITION BY player ORDER BY score DESC, id) AS rn
-    FROM runs WHERE mode = ?
+    FROM runs WHERE mode = ? AND created >= ?
 )
 SELECT (SELECT name FROM runs r WHERE r.player = best.player ORDER BY r.id DESC LIMIT 1) AS name,
        score, wave, win, created
@@ -168,13 +176,13 @@ def add_score(run: Run, request: Request):
         raise HTTPException(429, 'too many results, wait a minute')
     name = ' '.join(run.name.split())   # без двойных пробелов и пробелов по краям
     with db() as con:
-        before = con.execute('SELECT MAX(score) FROM runs WHERE mode = ? AND player = ?', (run.mode, run.player)).fetchone()[0]
+        before = con.execute('SELECT MAX(score) FROM runs WHERE mode = ? AND player = ? AND created >= ?', (run.mode, run.player, season())).fetchone()[0]
         con.execute('INSERT INTO runs (player, name, mode, score, wave, win, duration, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     (run.player, name, run.mode, run.score, run.wave, int(run.win), run.duration, run.version))
         mine = max(run.score, before or 0)   # лучший результат игрока в режиме с учётом этого забега
         # место = 1 + сколько других игроков набрали больше
-        higher = con.execute('SELECT COUNT(*) FROM (SELECT MAX(score) AS s FROM runs WHERE mode = ? AND player != ? GROUP BY player) WHERE s > ?',
-                             (run.mode, run.player, mine)).fetchone()[0]
+        higher = con.execute('SELECT COUNT(*) FROM (SELECT MAX(score) AS s FROM runs WHERE mode = ? AND player != ? AND created >= ? GROUP BY player) WHERE s > ?',
+                             (run.mode, run.player, season(), mine)).fetchone()[0]
     place = higher + 1
     return {'personal_best': before is None or run.score > before, 'place': place, 'top': place <= TOP}
 
@@ -234,7 +242,7 @@ def top_scores(mode: str = Query(...), limit: int = Query(TOP, ge=1, le=100)):
     if mode not in MODES:
         raise HTTPException(422, 'unknown mode')
     with db() as con:
-        rows = con.execute(BEST_SQL, (mode, limit)).fetchall()
+        rows = con.execute(BEST_SQL, (mode, season(), limit)).fetchall()
     # номер игрока наружу не отдаём: с ним любой мог бы присылать результаты под чужим именем
     return {'mode': mode, 'rows': [{'name': r['name'], 'score': r['score'], 'wave': r['wave'], 'win': bool(r['win']), 'date': r['created'][:10]} for r in rows]}
 

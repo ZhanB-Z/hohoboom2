@@ -132,3 +132,19 @@ def test_events_rate_limit_is_separate(client):
         assert client.post('/api/events', json=events()).status_code == 200
     assert client.post('/api/events', json=events()).status_code == 429
     assert client.post('/api/scores', json=run()).status_code == 200   # рекорды не пострадали
+
+
+# --- сезон ---
+def test_season_hides_older_runs(client):
+    import app
+    old = str(uuid.uuid4())
+    client.post('/api/scores', json=run(player=old, name='Old', score=9000))
+    with app.db() as con:
+        con.execute("UPDATE runs SET created = '2000-01-01T10:00:00Z'")
+    app.SEASON_START = '2001-01-01'
+    assert client.get('/api/scores', params={'mode': 'ultra'}).json()['rows'] == []
+    r = client.post('/api/scores', json=run(player=old, name='Old', score=100)).json()
+    assert r == {'personal_best': True, 'place': 1, 'top': True}   # прошлый сезон не считается
+    assert [x['score'] for x in client.get('/api/scores', params={'mode': 'ultra'}).json()['rows']] == [100]
+    app.SEASON_START = None
+    assert [x['score'] for x in client.get('/api/scores', params={'mode': 'ultra'}).json()['rows']] == [9000]
