@@ -292,7 +292,7 @@ function updateEnemy(e, dt) {
       e.st -= dt; e.sm -= dt;
       if (e.stW > 0) {
         e.stW -= dt; sp = 0;
-        if (e.stW <= 0) { shocks.push({ x: e.x, y: e.y, r: e.r, max: 380, hit: false }); shake = 14; BS.nutStomp(); }
+        if (e.stW <= 0) { shocks.push({ x: e.x, y: e.y, r: e.r, max: 380, hit: false, by: 'nutcracker' }); shake = 14; BS.nutStomp(); }
       } else if (e.st <= 0) { e.stW = .9; e.st = rand(4, 5.5); BS.nutWind(); }
       e.nt = (e.nt ?? NUTS.first) - dt;
       if (e.nt <= 0 && !(e.stW > 0)) {   // во время удара о землю не кидает
@@ -348,7 +348,7 @@ function updateEnemyShots(dt) {
 function updateMines(dt) {
   for (const m of mines) {
     m.life -= dt;
-    if (m.kind === 'cracker') { m.fuse -= dt; if (m.fuse <= 0) { m.life = 0; explode(m.x, m.y, 110, 4, true, '#ffa94d'); } continue; }
+    if (m.kind === 'cracker') { m.fuse -= dt; if (m.fuse <= 0) { m.life = 0; explode(m.x, m.y, 110, 4, 'cracker', '#ffa94d'); } continue; }
     if (m.chain > 0) { m.chain -= dt; if (m.chain <= 0) mineBoom(m); continue; }   // задело взрывом соседней мины
     if (m.arm > 0) { m.arm -= dt; continue; }
     if (m.life <= 0) { mineBoom(m); continue; }   // время вышло: взрывается сама, а не пропадает зря

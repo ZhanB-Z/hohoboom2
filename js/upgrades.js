@@ -9,6 +9,7 @@ const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const easeBack = t => { t = clamp(t, 0, 1); return 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); };
 
 function openUpgrade() {
+  stat('wave', { hp: P.hp, max: P.max, score });   // волна пройдена
   const pool = UPS.filter(u => U(u.k) < u.max);
   shuffle(pool);
   cards = pool.slice(0, 4);   // четыре улучшения на выбор
@@ -60,6 +61,7 @@ function pickFree(k) {
 function applyUp(u) {
   chosen = null; uiParts = [];
   up[u.k] = U(u.k) + 1;
+  stat('pick', { k: u.k, lv: up[u.k], free: freePick, offer: freePick ? null : cards.map(c => c.k) });   // на свободном выборе предлагалось всё дерево
   if (u.k === 'hp') { P.max++; P.hp = Math.min(P.max, P.hp + 1); }
   sfx.pick();
   burst(P.x, P.y, 40, ['#ffd23f', '#fff', u.k === 'hp' ? '#ff6b8a' : '#7fe3ff'], 320, .8, 4, true);

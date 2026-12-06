@@ -24,6 +24,9 @@ The in-game text is in Russian for now; an English version is planned.
 Open https://185-32-85-29.sslip.io in a browser, or download the repository and open `index.html`.
 How the game is hosted: [docs/server.md](docs/server.md).
 
+## Game stats
+The online version records anonymous game events: which upgrades were offered and picked, what hit Santa, on which wave a run ended, and how long each weapon was used. The events contain no names or IP addresses; the player is a random ID kept in the browser. The game opened as a file sends nothing.
+
 ## Controls
 - WASD / arrow keys — move
 - Mouse — aim
@@ -38,4 +41,4 @@ How the game is hosted: [docs/server.md](docs/server.md).
 - N — change your name (in the leaderboard)
 
 ## Version
-0.47.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+0.48.0. See [CHANGELOG.md](CHANGELOG.md) for the full history.

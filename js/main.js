@@ -5,7 +5,7 @@ function frame(ts) {
   const raw = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
   if (state !== 'pause' && state !== 'skills') time += raw;   // на паузе и в «Навыках» мир замирает
   let dt = raw;
-  if (state === 'play') runT += raw;
+  if (state === 'play') { runT += raw; statsTick(raw); }
   if (restartT > 0) restartT -= raw;
   if (introT > 0 && state === 'play') {   // вступление босса: замедление времени
     introT -= raw; dt *= .15;
@@ -34,7 +34,7 @@ function winFx(dt) {   // салют на экране победы
 function startGame() {
   audioInit();
   if (!musicOn && AC) { musicOn = true; music(); }
-  reset(); state = 'play';
+  reset(); state = 'play'; statsStart();
   runSent = false; pendingRun = null; lastResult = null;   // новый забег: прошлый результат уже ушёл или потерян
 }
 addEventListener('resize', resize);

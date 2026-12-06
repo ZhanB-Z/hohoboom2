@@ -194,7 +194,7 @@ function updateSpikes(dt) {
       }
     } else {
       s.up += dt;
-      if (!s.hit && s.up < .15 && Math.hypot(P.x - s.x, P.y - s.y) < QUEEN.pk.R * .8 + P.r) { s.hit = true; hurtPlayer({ x: s.x, y: s.y }); }
+      if (!s.hit && s.up < .15 && Math.hypot(P.x - s.x, P.y - s.y) < QUEEN.pk.R * .8 + P.r) { s.hit = true; hurtPlayer({ x: s.x, y: s.y, by: 'queen_spike' }); }
     }
   }
   qspikes = qspikes.filter(s => s.up < .55);
@@ -215,7 +215,7 @@ function queenAppear(e, ph) {   // появляется в центре метк
 function freezePlayer(src) {   // удар льдом: урон и заморозка; щит или неуязвимость спасают от обоих
   if (P.inv > 0) return;
   const shield = buffs.shield > 0;
-  hurtPlayer({ x: src.x, y: src.y });
+  hurtPlayer({ x: src.x, y: src.y, by: src.t });
   if (shield || state !== 'play') return;
   P.frz = QUEEN.freeze; P.ivx = P.ivy = 0; P.dashT = 0;
   addText(P.x, P.y - 34, 'ЗАМОРОЖЕН!', '#bfe8ff', 22);

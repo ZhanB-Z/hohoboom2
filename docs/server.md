@@ -19,6 +19,21 @@ If `server/` changed, also:
 ssh hohoboom "sudo /opt/hohoboom/venv/bin/pip install -r /var/www/hohoboom/server/requirements.txt && sudo systemctl restart hohoboom-api"
 ```
 
+## Game stats
+The game sends the events of each run to `/api/events`; they are stored in the `events` table of the same database. `server/report.py` reads a copy of the database and prints the report; it changes nothing.
+
+On the server, from last night's copy:
+```
+ssh hohoboom 'sudo python3 /var/www/hohoboom/server/report.py /var/backups/hohoboom/$(ls /var/backups/hohoboom | tail -1)'
+```
+For data up to this minute, make a fresh copy first: `ssh hohoboom "sudo systemctl start hohoboom-backup"`.
+
+On your computer: download a copy (step 8), then
+```
+python3 server/report.py scores-backup.db
+```
+`--version 0.48.0` at the end shows one version of the game only: use it to compare before and after a balance change.
+
 ## Set up a new server
 In the commands below, replace `IP` with the server's address, `NAME` with its name (for example `1-2-3-4.sslip.io` or your own domain), and `USER` with the login.
 

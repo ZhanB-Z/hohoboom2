@@ -91,3 +91,44 @@ def test_rename_changes_table_at_once(client):
 
 def test_unknown_mode_in_table(client):
     assert client.get('/api/scores', params={'mode': 'nope'}).status_code == 422
+
+
+# --- статистика игры ---
+def events(**kw):
+    b = {'player': str(uuid.uuid4()), 'run': '0123456789abcdef', 'mode': 'ultra', 'version': '0.48.0',
+         'events': [{'type': 'start'}, {'type': 'pick', 'wave': 1, 't': 30.5, 'data': {'k': 'dmg', 'offer': ['dmg', 'rate']}},
+                    {'type': 'end', 'wave': 2, 't': 61, 'data': {'result': 'death', 'by': 'elf'}}]}
+    b.update(kw)
+    return b
+
+
+def test_events_saved(client):
+    assert client.post('/api/events', json=events()).json() == {'saved': 3}
+    import app
+    with app.db() as con:
+        rows = con.execute("SELECT type, wave, json_extract(data, '$.k') AS k FROM events ORDER BY id").fetchall()
+    assert [(r['type'], r['wave'], r['k']) for r in rows] == [('start', 0, None), ('pick', 1, 'dmg'), ('end', 2, None)]
+
+
+def test_visit_without_run(client):
+    assert client.post('/api/events', json=events(run=None, mode=None, events=[{'type': 'visit'}])).status_code == 200
+
+
+@pytest.mark.parametrize('bad', [
+    {'events': [{'type': 'hack'}]},
+    {'events': []},
+    {'events': [{'type': 'hit'}] * 501},
+    {'events': [{'type': 'hit', 'data': {'x': 'a' * 1001}}]},
+    {'mode': 'nightmare'},
+    {'run': 'not-a-run'},
+    {'player': 'me'},
+])
+def test_bad_events_rejected(client, bad):
+    assert client.post('/api/events', json=events(**bad)).status_code == 422
+
+
+def test_events_rate_limit_is_separate(client):
+    for _ in range(30):
+        assert client.post('/api/events', json=events()).status_code == 200
+    assert client.post('/api/events', json=events()).status_code == 429
+    assert client.post('/api/scores', json=run()).status_code == 200   # рекорды не пострадали

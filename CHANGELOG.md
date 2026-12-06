@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 Before 1.0 the version is 0.<build>.<patch>.
 
+## [0.48.0] — 2026-12-06
+### Added
+- Game stats: the online version sends anonymous events of each run (start, cleared waves, upgrades offered and picked, hits on Santa and what caused them, the end of the run with its result and time per weapon) and one event when the game is opened. Nothing is sent in test mode or when the game is opened as a file.
+- `server/report.py`: a text report from a copy of the database: players, runs by mode, waves where runs end, what hits Santa, upgrade pick rates, time per weapon.
+
 ## [0.47.0] — 2026-12-04
 ### Added
 - Shared leaderboard: the best 20 players of each mode. Open it with L or the Records button in the menu.

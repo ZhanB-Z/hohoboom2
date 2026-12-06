@@ -3,11 +3,13 @@
 POST /api/scores  — игра присылает законченный забег
 GET  /api/scores  — лучшие игроки режима (у каждого игрока его лучший забег)
 POST /api/name    — игрок сменил имя
+POST /api/events  — статистика игры: события одного забега (или открытие игры)
 GET  /api/health  — проверка, что API живо
 
 Локальный запуск (заодно отдаёт игру):
     HOHOBOOM_STATIC=.. uvicorn app:app --reload
 """
+import json
 import os
 import re
 import sqlite3
@@ -27,6 +29,10 @@ NAME_RE = re.compile(r'^[A-Za-z0-9 _.-]{2,16}$')   # латиница, цифр�
 PLAYER_RE = re.compile(r'^[0-9a-f-]{36}$')         # случайный номер, который браузер создаёт один раз (crypto.randomUUID)
 VERSION_RE = re.compile(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$')
 RATE_N, RATE_WINDOW = 10, 60   # не больше 10 результатов в минуту с одного адреса
+EVENTS_RATE_N = 30             # пакетов статистики в минуту с одного адреса
+EVENT_TYPES = {'visit', 'start', 'wave', 'pick', 'hit', 'end'}   # какие события присылает игра (js/stats.js)
+EVENTS_MAX = 500               # событий в одном пакете
+EVENT_DATA_MAX = 1000          # длина данных одного события в JSON, символов
 SEC_PER_WAVE = 4               # быстрее этого волну не пройти
 
 
@@ -56,6 +62,21 @@ CREATE TABLE IF NOT EXISTS runs (
     created  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS runs_mode_player ON runs (mode, player, score);
+
+-- статистика игры: одна строка на событие; data — подробности в JSON (что предлагали, кто ранил и т. п.)
+CREATE TABLE IF NOT EXISTS events (
+    id       INTEGER PRIMARY KEY,
+    player   TEXT    NOT NULL,
+    run      TEXT,               -- номер забега; у открытия игры (visit) его нет
+    mode     TEXT,
+    version  TEXT    NOT NULL,
+    type     TEXT    NOT NULL,
+    wave     INTEGER NOT NULL,
+    t        REAL    NOT NULL,   -- секунда забега
+    data     TEXT    NOT NULL,
+    created  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS events_type ON events (type, version);
 """
 
 
@@ -105,14 +126,15 @@ class Run(BaseModel):
 
 app = FastAPI(title='Ho-Ho-Boom! records', docs_url=None, redoc_url=None, openapi_url=None)
 init_db()
-recent: dict[str, deque] = defaultdict(deque)   # адрес → время его последних результатов
+recent: dict[str, deque] = defaultdict(deque)   # адрес → время его последних запросов (результаты, имя)
+recent_events: dict[str, deque] = defaultdict(deque)   # то же для статистики, отдельно: она не отнимает лимит у рекордов
 
 
-def too_often(ip: str) -> bool:
-    now, q = time.monotonic(), recent[ip]
+def too_often(ip: str, log: dict = recent, limit: int = RATE_N) -> bool:
+    now, q = time.monotonic(), log[ip]
     while q and now - q[0] > RATE_WINDOW:
         q.popleft()
-    if len(q) >= RATE_N:
+    if len(q) >= limit:
         return True
     q.append(now)
     return False
@@ -170,6 +192,41 @@ def rename(body: Rename, request: Request):
     with db() as con:
         n = con.execute('UPDATE runs SET name = ? WHERE player = ?', (' '.join(body.name.split()), body.player)).rowcount
     return {'renamed': n}
+
+
+class Event(BaseModel):
+    type: str
+    wave: int = Field(0, ge=0, le=100)
+    t: float = Field(0, ge=0, le=6 * 3600)
+    data: dict = Field(default_factory=dict)
+
+
+class Events(BaseModel):
+    player: str = Field(pattern=PLAYER_RE.pattern)
+    run: str | None = Field(None, pattern=r'^[0-9a-f]{16}$')
+    mode: str | None = None
+    version: str = Field(pattern=VERSION_RE.pattern)
+    events: list[Event] = Field(min_length=1, max_length=EVENTS_MAX)
+
+
+@app.post('/api/events')
+def add_events(body: Events, request: Request):
+    """Статистика игры: что предлагали и выбирали, кто ранил, на какой волне кончился забег. Адрес игрока не сохраняется."""
+    if body.mode is not None and body.mode not in MODES:
+        raise HTTPException(422, 'unknown mode')
+    rows = []
+    for e in body.events:
+        if e.type not in EVENT_TYPES:
+            raise HTTPException(422, 'unknown event type')
+        data = json.dumps(e.data, ensure_ascii=False, separators=(',', ':'))
+        if len(data) > EVENT_DATA_MAX:
+            raise HTTPException(422, 'event data is too long')
+        rows.append((body.player, body.run, body.mode, body.version, e.type, e.wave, round(e.t, 1), data))
+    if too_often(request.client.host if request.client else '?', recent_events, EVENTS_RATE_N):
+        raise HTTPException(429, 'too many requests, wait a minute')
+    with db() as con:
+        con.executemany('INSERT INTO events (player, run, mode, version, type, wave, t, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', rows)
+    return {'saved': len(rows)}
 
 
 @app.get('/api/scores')

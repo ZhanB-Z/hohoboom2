@@ -67,7 +67,7 @@ function fire() {
 }
 
 function mineBoom(m) { m.life = 0; m.chain = 0; explode(m.x, m.y, 125, 9 * dmgMul(), false, '#4be37a'); }   // урон был 7
-function explode(x, y, R, dmg, hurtP = false, col = '#ffd23f') {
+function explode(x, y, R, dmg, hurtP = false, col = '#ffd23f') {   // hurtP: ранит и Санту; строка — чем ранит, для статистики
   for (const m of mines) if (m.kind === 'mine' && m.life > 0 && !(m.chain > 0) && Math.hypot(m.x - x, m.y - y) < R) m.chain = .12;   // цепная реакция мин
   sfx.boom(); shake = Math.max(shake, 9);
   addRing(x, y, R, col, .45);
@@ -83,7 +83,7 @@ function explode(x, y, R, dmg, hurtP = false, col = '#ffd23f') {
   }
   for (const g of gifts) if (!g.dead && Math.hypot(g.x - x, g.y - y) < R) hitGift(g);
   for (const b of eb) if (shootable(b) && Math.hypot(b.x - x, b.y - y) < R) b.dead = true;
-  if (hurtP && Math.hypot(P.x - x, P.y - y) < R + P.r) hurtPlayer({ x, y });
+  if (hurtP && Math.hypot(P.x - x, P.y - y) < R + P.r) hurtPlayer({ x, y, by: hurtP === true ? 'blast' : hurtP });
 }
 function snowChips(e) {
   if (time - (e.chT || 0) < .05) return;
@@ -151,6 +151,7 @@ function hurtPlayer(src) {
     return;
   }
   P.hp--; P.inv = 1.4; combo = 0; shake = 16; hurtFlash = 1;
+  statsHit(src.by || src.t || (src.kind ? 'shot_' + src.kind : 'other'));   // кто ранил: by — у взрывов и ударов, t — монстр, kind — снаряд
   if (P.hp === 1) autoSlowMo(SLOW_ON.lastLife, true); else if (P.hp > 1 && P.hp <= 3) autoSlowMo(SLOW_ON.hurt3, true);
   burst(P.x, P.y, 20, ['#ff4d5a', '#fff'], 250, .5, 3, false, 100);
   sfx.hurt();

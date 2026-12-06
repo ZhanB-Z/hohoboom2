@@ -27,6 +27,7 @@ let lastResult = null;    // что ответил сервер на после�
 // Забег закончен: смерть, победа, рестарт по R или закрытие вкладки. Рекорд в браузере сохраняется всегда, на сервер забег уходит один раз.
 function endRun(win = false) {
   saveBest();
+  statsEnd(win ? 'win' : state === 'over' ? 'death' : 'quit');   // статистика уходит всегда, даже без имени и с нулём очков
   if (runSent || DEBUG || !ONLINE || !score) return;
   runSent = true;
   const run = { player: PLAYER, mode, score, wave, win, duration: Math.round(runT), version: VERSION };
