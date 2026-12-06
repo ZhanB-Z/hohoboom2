@@ -9,6 +9,9 @@ import argparse
 import sqlite3
 from statistics import median
 
+SHORT_QUIT = 15   # брошенный забег короче стольких секунд не считается: обычно это случайный клик после смерти, сразу начавший новый забег
+SHORT_RUNS = f"SELECT run FROM events WHERE type = 'end' AND json_extract(data, '$.result') = 'quit' AND t < {SHORT_QUIT}"
+
 # снаряды монстров: kind → кто стреляет
 SHOTS = {'shot_arrow': 'elf (arrow)', 'shot_snow': 'thrower/giant (snowball)', 'shot_shard': 'queen (shard)', 'shot_nut': 'nutcracker (nut)'}
 
@@ -36,12 +39,15 @@ def main():
     # json_each тоже даёт столбцы type и data: поэтому везде events.type, events.data
     con = sqlite3.connect(f'file:{a.db}?mode=ro', uri=True)
     ver = 'AND events.version = ?' if a.version else ''
+    ver += f' AND (events.run IS NULL OR events.run NOT IN ({SHORT_RUNS}))'
     p = (a.version,) if a.version else ()
 
     def q(sql, *args):
         return con.execute(sql.replace('{ver}', ver), (*args, *p)).fetchall()
 
     print(f'Версия: {a.version or "все"}')
+    short = con.execute(f"SELECT COUNT(*) FROM events WHERE run IN ({SHORT_RUNS})" + (' AND version = ?' if a.version else '') + " AND type = 'end'", p).fetchone()[0]
+    print(f'Не считаются брошенные забеги короче {SHORT_QUIT} с: {short}')
 
     # 1. воронка: открыли игру → начали забег → закончили забег
     n = {t: q(f"SELECT COUNT(DISTINCT player) FROM events WHERE type = ? {{ver}}", t)[0][0] for t in ('visit', 'start', 'end')}
@@ -86,7 +92,7 @@ def main():
     # 6. оружие: сколько времени в руках
     wsec = dict(q("SELECT w.key, SUM(w.value) FROM events, json_each(events.data, '$.weapons') AS w WHERE events.type = 'end' {ver} GROUP BY 1"))
     tw = sum(wsec.values())
-    table('Оружие в руках', ['оружие', 'минут', 'доля'], [[k, f'{s / 60:.0f}', pct(s, tw)] for k, s in sorted(wsec.items(), key=lambda x: -x[1])])
+    table('Оружие в руках', ['оружие', 'минут', 'доля'], [[k, f'{s / 60:.1f}', pct(s, tw)] for k, s in sorted(wsec.items(), key=lambda x: -x[1])])
 
 
 if __name__ == '__main__':

@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 Before 1.0 the version is 0.<build>.<patch>.
 
+## [0.48.1] — 2026-12-06
+### Fixed
+- After an update the browser could keep running the old version from its cache: the server now asks the browser to check the page, scripts and styles for changes before using them.
+- The stats report shows weapon time with one decimal.
+- The stats report leaves out runs quit in under 15 seconds: usually a click after death that started a new run by accident.
+
 ## [0.48.0] — 2026-12-06
 ### Added
 - Game stats: the online version sends anonymous events of each run (start, cleared waves, upgrades offered and picked, hits on Santa and what caused them, the end of the run with its result and time per weapon) and one event when the game is opened. Nothing is sent in test mode or when the game is opened as a file.
